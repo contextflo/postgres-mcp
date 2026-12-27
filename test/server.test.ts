@@ -286,10 +286,25 @@ describe('without a database', () => {
     await connect({ database: database as unknown as Database, functions: FunctionPolicy.fromDatabase(database) })
   })
 
-  it('still lists its tools, which is all a directory like Glama checks', async () => {
+  it('still lists its tools', async () => {
     const { tools } = await client.listTools()
 
     expect(tools.map((tool) => tool.name).sort()).toEqual(['get_table_context', 'list_tables', 'query'])
+  })
+
+  it('lists no resources rather than failing, so a directory like Glama can inspect it', async () => {
+    const { resources } = await client.listResources()
+
+    expect(resources).toEqual([])
+  })
+
+  it('still fails to list resources when a configured database cannot be reached', async () => {
+    await client.close()
+    // Port 1 on loopback refuses straight away, so this is a real connection failure, not a timeout.
+    const database = new LazyDatabase({ connectionString: 'postgres://user:secret@127.0.0.1:1/app', statementTimeoutMs: 1000 })
+    await connect({ database: database as unknown as Database, functions: FunctionPolicy.fromDatabase(database) })
+
+    await expect(client.listResources()).rejects.toThrow(/Could not connect to Postgres/)
   })
 
   it('answers a tool call with an error that says what to do', async () => {

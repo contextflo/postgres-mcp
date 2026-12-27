@@ -255,6 +255,21 @@ function buildPoolConfig(options: DatabaseOptions, withStartupOptions: boolean):
 }
 
 /**
+ * No connection string was given at all, as opposed to one that does not connect. Callers
+ * that can answer without a database (listing resources) check for this class; everything
+ * else just reports its message.
+ */
+export class NoDatabaseConfigured extends Error {
+  constructor() {
+    super(
+      'No database is configured. Set DATABASE_URL in the environment or in .env, or pass a ' +
+        'connection string, then restart the server.'
+    )
+    this.name = 'NoDatabaseConfigured'
+  }
+}
+
+/**
  * A database the server connects to on first use, not at startup. The server can then
  * start, and list its tools, before a database is reachable or even configured; a
  * directory like Glama or the Docker catalog introspects it that way. A failed connection
@@ -285,12 +300,7 @@ export class LazyDatabase implements Queryable {
 
   private connected(): Promise<Database> {
     if (this.options === null) {
-      return Promise.reject(
-        new Error(
-          'No database is configured. Set DATABASE_URL in the environment or in .env, or pass a ' +
-            'connection string, then restart the server.'
-        )
-      )
+      return Promise.reject(new NoDatabaseConfigured())
     }
 
     this.connecting ??= Database.connect(this.options).then(
