@@ -8,6 +8,7 @@ import {
   ReadResourceRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js'
 import { getTableContext, listTables } from './db/introspection.js'
+import { NoDatabaseConfigured } from './db/pool.js'
 import { ADD_TABLE_CONTEXT_TOOL, runAddTableContextTool } from './tools/add-table-context.js'
 import { GET_TABLE_CONTEXT_TOOL, runGetTableContextTool } from './tools/get-table-context.js'
 import { LIST_TABLES_TOOL, runListTablesTool } from './tools/list-tables.js'
@@ -78,7 +79,16 @@ function registerResources(server: Server, context: ToolContext, connectionStrin
   const baseUrl = buildResourceBaseUrl(connectionString)
 
   server.setRequestHandler(ListResourcesRequestSchema, async () => {
-    const { tables } = await listTables(context.database, { limit: RESOURCE_LIST_LIMIT })
+    const tables = await listTables(context.database, { limit: RESOURCE_LIST_LIMIT }).then(
+      (result) => result.tables,
+      (error: unknown) => {
+        // With no database configured there are simply no tables to list, and a directory
+        // inspecting the server (Glama starts it with no DATABASE_URL) should see an empty
+        // list, not a failure. A configured database that cannot be reached is still an error.
+        if (error instanceof NoDatabaseConfigured) return []
+        throw error
+      }
+    )
 
     return {
       resources: tables.map((table) => ({
