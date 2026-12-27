@@ -268,6 +268,10 @@ warning when it is exposed without a token.
 On the default loopback bind, requests whose `Host` or `Origin` is not local are refused. That is what stops a web
 page from using DNS rebinding to reach a server on `127.0.0.1` through your browser.
 
+## Try it on Glama
+
+You can browse the tools, check the quality score and test the server online with MCP Inspector on its [Glama listing](https://glama.ai/mcp/servers/contextflo/postgres-mcp).
+
 ## Development
 
 ```bash
